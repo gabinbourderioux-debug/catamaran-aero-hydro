@@ -370,10 +370,11 @@ if(host){
    const relativeWind=((wind-trimEffective+540)%360)-180;
    alpha=Math.abs(relativeWind);if(alpha>180)alpha=360-alpha;
    updateSail(area,relativeWind,travel);
-   sailGroup.rotation.y=effectiveTrim*Math.PI/180;
    traveler.position.z=travel/100*1.72;
    foilGroups.forEach(g=>g.rotation.z=foil*Math.PI/180);rudderGroups.forEach(g=>g.rotation.y=rudder*Math.PI/180);
    const rad=wind*Math.PI/180;windDir.set(-Math.cos(rad),0,-Math.sin(rad)).normalize();windSide.set(-windDir.z,0,windDir.x).normalize();
+   // Oriente le plan de voile selon la direction du vent, puis applique le réglage d'écoute.
+   sailGroup.rotation.y=Math.atan2(windDir.x,windDir.z)+effectiveTrim*Math.PI/180;
    windArrow.setDirection(windDir);windArrow.position.copy(new THREE.Vector3(-.1,3.1,0).addScaledVector(windDir,-4));windArrow.setLength(2.2,.25,.16);
    stall=THREE.MathUtils.clamp((alpha-15)/28,0,1);
    rudderStall=THREE.MathUtils.clamp((Math.abs(rudder)-15)/18,0,1);
