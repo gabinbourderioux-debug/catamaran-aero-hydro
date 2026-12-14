@@ -69,6 +69,7 @@
 </style>
 </head>
 <body>
+<div class="zone-test" role="status"><span class="zone-test__dot" aria-hidden="true"></span><strong>ZONE TEST</strong><span>Version expérimentale — aucune modification du site public.</span></div>
 <header class="hero hero--page"><div class="badge">Laboratoire expérimental · bêta</div><h1>Studio interactif du catamaran</h1><p>Modélise les interactions entre le vent, les voiles, les coques et les foils. Modifie les paramètres et observe leurs effets.</p></header>
 <nav class="sommaire" aria-label="Navigation principale">
   <ul>
@@ -82,8 +83,8 @@
     <li class="deroulant"><a href="meteo.html" aria-haspopup="true">Météo <span aria-hidden="true">▾</span></a>
       <ul><li><a href="meteo.html#vent">La météo en direct</a></li><li><a href="topo-meteo.html">Topo météo</a></li></ul>
     </li>
-    <li class="deroulant"><a href="#" onclick="return false;" aria-haspopup="true">Simulation <span aria-hidden="true">▾</span></a>
-      <ul><li><a href="simulateur.html">Vent apparent</a></li><li><a href="jeu-3d.html">Jeu de navigation 3D</a></li><li><a href="studio.html#modele">Centre de simulation</a></li></ul>
+    <li class="deroulant"><a href="studio.html" aria-haspopup="true">Simulation <span aria-hidden="true">▾</span></a>
+      <ul><li><a href="studio.html">Centre de simulation</a></li><li><a href="simulateur.html">Vent apparent</a></li><li><a href="jeu-3d.html">Navigation 3D</a></li></ul>
     </li>
     <li><a href="manoeuvres.html">Manœuvres</a></li><li><a href="qcm.html">QCM</a></li>
   </ul>
@@ -116,6 +117,8 @@
 
 <section id="aero" class="lab-card"><h2>2. Laboratoire aérodynamique</h2><p>Le vent apparent dépend du vent réel et de la vitesse du bateau. Modifie le vent et l'orientation pour observer la variation des forces estimées.</p>
 <div class="lab-grid">
+<div class="lab-control"><label for="sailArea">Surface de voile <output id="sailAreaVal"></output></label><input id="sailArea" type="range" min="12" max="45" value="28" step="1"></div>
+<div class="lab-control"><label for="sailTrim">Réglage de voile <output id="sailTrimVal"></output></label><input id="sailTrim" type="range" min="0" max="45" value="18" step="1"></div>
 <div class="lab-control"><label for="windSpeed">Vent réel <output id="windSpeedVal"></output></label><input id="windSpeed" type="range" min="1" max="30" value="12" step=".5"></div>
 <div class="lab-control"><label for="windAngle">Angle du vent réel <output id="windAngleVal"></output></label><input id="windAngle" type="range" min="0" max="180" value="55" step="1"></div>
 <div class="lab-control"><label for="airDensity">Masse volumique de l'air <output id="airDensityVal"></output></label><input id="airDensity" type="range" min="1.10" max="1.30" value="1.225" step=".005"></div>
@@ -134,6 +137,7 @@
 
 <section id="hydro" class="lab-card"><h2>3. Laboratoire hydrodynamique</h2><p>Étudie l'effet de la vitesse, de la surface immergée et de l'incidence des foils. La portance évolue avec le carré de la vitesse relative à l'eau.</p>
 <div class="lab-grid">
+<div class="lab-control"><label for="foilInc">Incidence des foils <output id="foilIncVal"></output></label><input id="foilInc" type="range" min="-12" max="18" value="5" step=".5"></div>
 <div class="lab-control"><label for="boatSpeed">Vitesse du bateau <output id="boatSpeedVal"></output></label><input id="boatSpeed" type="range" min="0" max="30" value="12" step=".5"></div>
 <div class="lab-control"><label for="foilArea">Surface portante totale <output id="foilAreaVal"></output></label><input id="foilArea" type="range" min=".15" max="1.5" value=".65" step=".05"></div>
 <div class="lab-control"><label for="waterDensity">Masse volumique de l'eau <output id="waterDensityVal"></output></label><input id="waterDensity" type="range" min="990" max="1030" value="1025" step="1"></div>
@@ -186,69 +190,6 @@
 </main>
 <footer><div class="auteur">Studio interactif · laboratoire expérimental</div><a href="index.html" style="color:#E8D48B">Retour au site copié</a> · <a href="index.html" style="color:#E8D48B">Accueil du site</a><button id="bascule-theme" class="btn-theme" type="button"></button></footer>
 
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-<script>const $=id=>document.getElementById(id), num=(id)=>Number($(id).value), fmt=(v,d=1)=>Number(v).toLocaleString('fr-FR',{maximumFractionDigits:d});
-const ids=['sailArea','sailTrim','foilInc','rudderAng','windSpeed','windAngle','airDensity','boatSpeed','foilArea','waterDensity','hullDrag','boatMass'];
-const defaults={sailArea:28,sailTrim:18,foilInc:5,rudderAng:0,windSpeed:12,windAngle:55,airDensity:1.225,boatSpeed:12,foilArea:.65,waterDensity:1025,hullDrag:1.1,boatMass:550};
-let last={},sim={running:false,time:0,speed:12,accel:0,history:[]},scene3d=null;
-function coeff(a){const stall=Math.max(.35,1-Math.max(0,a-13)*.055),cl=Math.max(-.35,Math.min(1.4,.11+.095*a))*stall,cd=.014+.018*cl*cl+Math.max(0,a-12)*.0028+Math.max(0,-a-3)*.002;return{cl,cd};}
-function calc(){
- const wind=num('windSpeed'),wa=num('windAngle')*Math.PI/180,boat=num('boatSpeed'),rhoA=num('airDensity'),rhoW=num('waterDensity'),area=num('sailArea'),trim=num('sailTrim'),foilA=num('foilArea'),fi=num('foilInc'),mass=num('boatMass');
- const wx=wind*Math.cos(wa)-boat,wz=wind*Math.sin(wa),app=Math.hypot(wx,wz),appAngle=Math.atan2(Math.abs(wz),Math.abs(wx))*180/Math.PI;
- const aoa=Math.max(-5,Math.min(22,appAngle-trim)),sc=coeff(aoa),qa=.5*rhoA*app*app,airL=qa*area*sc.cl,airD=qa*area*sc.cd;
- const drive=Math.max(0,airL*Math.sin(appAngle*Math.PI/180)*.82+airD*Math.cos(appAngle*Math.PI/180)*.3);
- const hc=coeff(fi),qh=.5*rhoW*boat*boat,foilL=qh*foilA*hc.cl,foilD=qh*foilA*(.012+.02*hc.cl*hc.cl),hullR=.5*rhoW*boat*boat*.85*num('hullDrag');
- const weight=mass*9.81,ratio=foilL/weight,hydro=foilD+hullR,net=drive-hydro,heel=Math.min(35,Math.max(0,airL*.7/(mass*9.81*.9)*57.3));
- return{wind,boat,area,trim,app,appAngle,aoa,sc,airL,airD,drive,fi,foilA,hc,foilL,foilD,hullR,weight,ratio,hydro,net,heel,mass,rhoW};
-}
-function drawPlot(canvas,series,labels,maxY){
- const ctx=canvas.getContext('2d'),w=canvas.clientWidth||600,h=230,dpr=Math.min(devicePixelRatio||1,2);canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
- const L=42,R=12,T=16,B=30,pw=w-L-R,ph=h-T-B;ctx.font='11px system-ui';ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--gris')||'#64748b';ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--bordure')||'#ddd';ctx.lineWidth=1;
- for(let i=0;i<=4;i++){let y=T+ph*i/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillText(fmt(maxY*(1-i/4),0),3,y+4);}
- series.forEach(s=>{ctx.beginPath();ctx.strokeStyle=s.color;ctx.lineWidth=2.5;s.data.forEach((v,i)=>{const x=L+(s.data.length<=1?0:i/(s.data.length-1))*pw,y=T+ph*(1-Math.max(0,Math.min(maxY,v))/maxY);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();});
- ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--gris')||'#64748b';ctx.fillText(labels?.[0]||'0',L,h-8);ctx.fillText(labels?.[1]||'',w-R-35,h-8);
-}
-function refresh(){
- const c=calc();last=c;
- const display={sailArea:['m²',0],sailTrim:['°',0],foilInc:['°',1],rudderAng:['°',0],windSpeed:['m/s',1],windAngle:['°',0],airDensity:['kg/m³',3],boatSpeed:['m/s',1],foilArea:['m²',2],waterDensity:['kg/m³',0],hullDrag:['',2],boatMass:['kg',0]};
- ids.forEach(id=>{const [unit,d]=display[id];$(id+'Val').textContent=fmt(num(id),d)+(unit?' '+unit:'')});
- const put=(id,v,d=1)=>$(id).textContent=fmt(v,d);
- put('apparentSpeed',c.app);put('apparentAngle',c.appAngle);put('sailCl',c.sc.cl,2);put('airLift',c.airL,0);put('airDrag',c.airD,0);put('driveForce',c.drive,0);
- put('foilCl',c.hc.cl,2);put('foilLift',c.foilL,0);put('foilDrag',c.foilD,0);put('hullResistance',c.hullR,0);put('boatWeight',c.weight,0);put('liftRatio',c.ratio,2);
- put('totalAero',Math.hypot(c.airL,c.airD),0);put('totalHydro',c.hydro,0);put('netForce',c.net,0);put('heel',c.heel,1);
- const maxA=Math.max(10,c.airL*1.25),maxH=Math.max(10,c.foilL*1.2,c.hydro*1.2);
- const aeroL=[],aeroD=[];for(let a=-5;a<=22;a+=.5){let k=coeff(a);aeroL.push((k.cl+.4)/1.8*maxA);aeroD.push(k.cd/.12*maxA);}
- drawPlot($('aeroPlot'),[{data:aeroL,color:'#15966a'},{data:aeroD,color:'#d5a900'}],['−5° incidence','22°'],maxA);
- const speeds=Array.from({length:16},(_,i)=>i*2),lift=speeds.map(v=>.5*c.rhoW*v*v*c.foilA*c.hc.cl),drag=speeds.map(v=>.5*c.rhoW*v*v*(c.foilA*(.012+.02*c.hc.cl*c.hc.cl)+.85*num('hullDrag')));
- drawPlot($('hydroPlot'),[{data:lift,color:'#1787a8'},{data:drag,color:'#d5a900'}],['0 m/s','30 m/s'],Math.max(10,...lift,...drag)*1.12);
- drawPlot($('forcePlot'),[{data:[Math.max(0,c.drive)],color:'#15966a'},{data:[c.hydro],color:'#d5a900'}],['Propulsion','Résistance'],Math.max(10,c.drive,c.hydro)*1.2);
- $('interpretation').textContent=c.ratio>=1?'Dans ce modèle simplifié, la portance calculée des foils atteint ou dépasse le poids total. Cela indique un potentiel de soutien important, sans garantir le décollage réel.': 'Dans ce modèle simplifié, la portance calculée des foils reste inférieure au poids total. Augmenter la vitesse ou modifier la surface et l’incidence change cette estimation.';
- if(scene3d) updateBoat3D(c);
- $('boatSpeedVal').setAttribute('aria-live','polite');
-}
-ids.forEach(id=>$(id).addEventListener('input',()=>{refresh();if(!sim.running){sim.speed=num('boatSpeed');updateSimDisplay();}}));
-function updateSimDisplay(){ $('simTime').textContent=fmt(sim.time,1);$('simSpeed').textContent=fmt(sim.speed,1);$('simAccel').textContent=fmt(sim.accel,2); }
-function updateNavPlot(){const hist=sim.history.slice(-100);drawPlot($('navPlot'),[{data:hist.map(x=>x.v),color:'#1787a8'}],['Début','Temps simulé'],Math.max(5,...hist.map(x=>x.v))*1.12);}
-function tickSim(){if(!sim.running)return;const dt=.05;sim.time+=dt;const c=calc(),v=sim.speed;const rho=num('waterDensity'),drag=.5*rho*v*v*(.85*num('hullDrag')+num('foilArea')*.025);sim.accel=(c.drive-drag)/num('boatMass');sim.speed=Math.max(0,Math.min(35,sim.speed+sim.accel*dt));sim.history.push({t:sim.time,v:sim.speed});if(sim.history.length>160)sim.history.shift();$('boatSpeed').value=sim.speed;refresh();updateSimDisplay();updateNavPlot();const flight=calc().ratio;$('flightState').textContent=flight>=1?'Soutien théorique':'Sur l’eau';$('simExplanation').textContent='Accélération calculée : '+fmt(sim.accel,2)+' m/s². Cette évolution dépend des coefficients simplifiés du modèle et ne prédit pas la vitesse réelle d’un bateau.';if(sim.time<180&&sim.running)requestAnimationFrame(tickSim);else sim.running=false;}
-$('simStart').onclick=()=>{if(!sim.running){sim.running=true;requestAnimationFrame(tickSim);}};
-$('simPause').onclick=()=>{sim.running=false;};
-$('simReset').onclick=()=>{sim.running=false;sim.time=0;sim.speed=num('boatSpeed');sim.accel=0;sim.history=[];updateSimDisplay();updateNavPlot();$('flightState').textContent='Navigation';$('simExplanation').textContent='Simulation réinitialisée.';};
-function preset(o){sim.running=false;Object.entries(o).forEach(([k,v])=>$(k).value=v);sim.speed=num('boatSpeed');sim.time=0;sim.history=[];updateSimDisplay();updateNavPlot();refresh();}
-$('presetLight').onclick=()=>preset({windSpeed:5,windAngle:65,boatSpeed:4,sailArea:28,sailTrim:22,foilInc:4});
-$('presetStrong').onclick=()=>preset({windSpeed:22,windAngle:45,boatSpeed:16,sailArea:32,sailTrim:15,foilInc:6});
-$('presetFoil').onclick=()=>preset({windSpeed:14,windAngle:55,boatSpeed:14,foilInc:9,foilArea:.85});
-const KEY='catamaranLabHistoryV2';const readHistory=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}};
-function snapshot(){const o={};ids.forEach(id=>o[id]=num(id));const c=calc();o.foilLift=c.foilL;o.drive=c.drive;o.date=new Date().toISOString();o.name=$('experimentName').value.trim()||'Essai '+(readHistory().length+1);return o;}
-function renderHistory(){const list=readHistory(),body=$('historyRows');body.replaceChildren();if(!list.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.textContent='Aucun essai enregistré.';tr.append(td);body.append(tr);}list.forEach((s,i)=>{const tr=document.createElement('tr');[s.name,fmt(s.windSpeed,1)+' m/s',fmt(s.boatSpeed,1)+' m/s',s.sailArea+' m²',s.foilInc+'°',fmt(s.foilLift,0)+' N'].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});const td=document.createElement('td'),load=document.createElement('button'),del=document.createElement('button');load.textContent='Charger';load.onclick=()=>{ids.forEach(id=>$(id).value=s[id]);refresh();};del.textContent='Supprimer';del.onclick=()=>{const h=readHistory();h.splice(i,1);localStorage.setItem(KEY,JSON.stringify(h));renderHistory();};td.append(load,del);tr.append(td);body.append(tr);});['compareA','compareB'].forEach(id=>{const sel=$(id),old=sel.value;sel.replaceChildren(new Option('Choisir un essai',''));list.forEach((s,i)=>sel.add(new Option(s.name+' (#'+(i+1)+')',String(i))));if(old!==''&&Number(old)<list.length)sel.value=old;});}
-$('saveExperiment').onclick=()=>{const h=readHistory();h.push(snapshot());localStorage.setItem(KEY,JSON.stringify(h));$('experimentName').value='';renderHistory();};
-$('compareExperiments').onclick=()=>{const h=readHistory(),a=h[Number($('compareA').value)],b=h[Number($('compareB').value)],out=$('compareResult');if(!a||!b){out.hidden=false;out.textContent='Sélectionne deux essais enregistrés pour les comparer.';return;}out.hidden=false;out.textContent='Comparaison « '+a.name+' » / « '+b.name+' » : vitesse '+fmt(a.boatSpeed,1)+' contre '+fmt(b.boatSpeed,1)+' m/s ; portance foil '+fmt(a.foilLift,0)+' contre '+fmt(b.foilLift,0)+' N ; propulsion '+fmt(a.drive,0)+' contre '+fmt(b.drive,0)+' N.';};
-$('exportHistory').onclick=()=>{const blob=new Blob([JSON.stringify(readHistory(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='historique-studio-catamaran.json';a.click();URL.revokeObjectURL(url);};
-$('clearHistory').onclick=()=>{if(confirm('Effacer tous les essais enregistrés dans ce navigateur ?')){localStorage.removeItem(KEY);renderHistory();$('compareResult').hidden=true;}};
-renderHistory();sim.speed=num('boatSpeed');updateSimDisplay();updateNavPlot();refresh();
-
-window.addEventListener('resize',()=>{refresh();updateNavPlot();});
-</script>
-
 <script>
 /* Initialisation autonome des modules 2 à 5 : indépendante de Three.js. */
 (()=>{
@@ -290,7 +231,15 @@ window.addEventListener('resize',()=>{refresh();updateNavPlot();});
  function renderHistory(){
   const body=$('historyRows');if(!body)return;let list=[];try{list=JSON.parse(localStorage.getItem('catamaranLabHistoryV2')||'[]');}catch(e){}
   body.replaceChildren();if(!list.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.textContent='Aucun essai enregistré.';tr.append(td);body.append(tr);}
-  list.forEach((s,i)=>{const tr=document.createElement('tr');[s.name,fmt(s.windSpeed,1)+' m/s',fmt(s.boatSpeed,1)+' m/s',s.sailArea+' m²',s.foilInc+'°',fmt(s.foilLift,0)+' N'].forEach(x=>{const td=document.createElement('td');td.textContent=x;tr.append(td);});const td=document.createElement('td');const del=document.createElement('button');del.textContent='Supprimer';del.onclick=()=>{list.splice(i,1);localStorage.setItem('catamaranLabHistoryV2',JSON.stringify(list));renderHistory();};td.append(del);tr.append(td);body.append(tr);});
+  list.forEach((s,i)=>{
+   const tr=document.createElement('tr');
+   [s.name,fmt(s.windSpeed,1)+' m/s',fmt(s.boatSpeed,1)+' m/s',s.sailArea+' m²',s.foilInc+'°',fmt(s.foilLift,0)+' N'].forEach(x=>{const td=document.createElement('td');td.textContent=x;tr.append(td);});
+   const td=document.createElement('td'),load=document.createElement('button'),del=document.createElement('button');
+   load.type='button';load.textContent='Charger';
+   load.addEventListener('click',()=>{['windSpeed','windAngle','airDensity','boatSpeed','sailArea','sailTrim','foilInc','foilArea','waterDensity','hullDrag','boatMass'].forEach(k=>{if($(k)&&Number.isFinite(Number(s[k])))$(k).value=s[k];});refresh();v=n('boatSpeed');t=0;hist=[];display();navPlot();$('simExplanation').textContent='Configuration « '+(s.name||'Essai')+' » chargée.';});
+   del.type='button';del.textContent='Supprimer';del.addEventListener('click',()=>{list.splice(i,1);localStorage.setItem('catamaranLabHistoryV2',JSON.stringify(list));renderHistory();});
+   td.append(load,del);tr.append(td);body.append(tr);
+  });
   ['compareA','compareB'].forEach(id=>{const sel=$(id);if(!sel)return;const old=sel.value;sel.replaceChildren(new Option('Choisir un essai',''));list.forEach((x,i)=>sel.add(new Option(x.name||('Essai '+(i+1)),String(i))));if(old!=='')sel.value=old;});
  }
  document.querySelectorAll('#aero input,#hydro input').forEach(e=>e.addEventListener('input',refresh));
@@ -305,6 +254,7 @@ window.addEventListener('resize',()=>{refresh();updateNavPlot();});
  $('clearHistory')?.addEventListener('click',()=>{if(confirm('Effacer l’historique ?')){localStorage.removeItem('catamaranLabHistoryV2');renderHistory();}});
  $('compareExperiments')?.addEventListener('click',()=>{const list=JSON.parse(localStorage.getItem('catamaranLabHistoryV2')||'[]'),a=list[Number($('compareA')?.value)],b=list[Number($('compareB')?.value)],out=$('compareResult');if(out){out.hidden=false;out.textContent=a&&b?'Comparaison : '+a.name+' / '+b.name+' · portance foil '+fmt(a.foilLift,0)+' / '+fmt(b.foilLift,0)+' N.':'Sélectionne deux essais enregistrés.';}});
  refresh();display();navPlot();renderHistory();
+ window.addEventListener('resize',()=>{refresh();navPlot();});
 })();
 </script>
 <script type="module">
@@ -420,10 +370,11 @@ if(host){
    const relativeWind=((wind-trimEffective+540)%360)-180;
    alpha=Math.abs(relativeWind);if(alpha>180)alpha=360-alpha;
    updateSail(area,relativeWind,travel);
-   sailGroup.rotation.y=effectiveTrim*Math.PI/180;
    traveler.position.z=travel/100*1.72;
    foilGroups.forEach(g=>g.rotation.z=foil*Math.PI/180);rudderGroups.forEach(g=>g.rotation.y=rudder*Math.PI/180);
    const rad=wind*Math.PI/180;windDir.set(-Math.cos(rad),0,-Math.sin(rad)).normalize();windSide.set(-windDir.z,0,windDir.x).normalize();
+   // Oriente le plan de voile selon la direction du vent, puis applique le réglage d'écoute.
+   sailGroup.rotation.y=Math.atan2(windDir.x,windDir.z)+effectiveTrim*Math.PI/180;
    windArrow.setDirection(windDir);windArrow.position.copy(new THREE.Vector3(-.1,3.1,0).addScaledVector(windDir,-4));windArrow.setLength(2.2,.25,.16);
    stall=THREE.MathUtils.clamp((alpha-15)/28,0,1);
    rudderStall=THREE.MathUtils.clamp((Math.abs(rudder)-15)/18,0,1);
@@ -471,4 +422,5 @@ if(host){
  }catch(error){status.textContent='Impossible de créer le modèle 3D : '+error.message;console.error(error);}
 }
 </script>
+<script src="enhancements.js" defer></script>
 </body></html>
