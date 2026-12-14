@@ -117,6 +117,8 @@
 
 <section id="aero" class="lab-card"><h2>2. Laboratoire aérodynamique</h2><p>Le vent apparent dépend du vent réel et de la vitesse du bateau. Modifie le vent et l'orientation pour observer la variation des forces estimées.</p>
 <div class="lab-grid">
+<div class="lab-control"><label for="sailArea">Surface de voile <output id="sailAreaVal"></output></label><input id="sailArea" type="range" min="12" max="45" value="28" step="1"></div>
+<div class="lab-control"><label for="sailTrim">Réglage de voile <output id="sailTrimVal"></output></label><input id="sailTrim" type="range" min="0" max="45" value="18" step="1"></div>
 <div class="lab-control"><label for="windSpeed">Vent réel <output id="windSpeedVal"></output></label><input id="windSpeed" type="range" min="1" max="30" value="12" step=".5"></div>
 <div class="lab-control"><label for="windAngle">Angle du vent réel <output id="windAngleVal"></output></label><input id="windAngle" type="range" min="0" max="180" value="55" step="1"></div>
 <div class="lab-control"><label for="airDensity">Masse volumique de l'air <output id="airDensityVal"></output></label><input id="airDensity" type="range" min="1.10" max="1.30" value="1.225" step=".005"></div>
@@ -135,6 +137,7 @@
 
 <section id="hydro" class="lab-card"><h2>3. Laboratoire hydrodynamique</h2><p>Étudie l'effet de la vitesse, de la surface immergée et de l'incidence des foils. La portance évolue avec le carré de la vitesse relative à l'eau.</p>
 <div class="lab-grid">
+<div class="lab-control"><label for="foilInc">Incidence des foils <output id="foilIncVal"></output></label><input id="foilInc" type="range" min="-12" max="18" value="5" step=".5"></div>
 <div class="lab-control"><label for="boatSpeed">Vitesse du bateau <output id="boatSpeedVal"></output></label><input id="boatSpeed" type="range" min="0" max="30" value="12" step=".5"></div>
 <div class="lab-control"><label for="foilArea">Surface portante totale <output id="foilAreaVal"></output></label><input id="foilArea" type="range" min=".15" max="1.5" value=".65" step=".05"></div>
 <div class="lab-control"><label for="waterDensity">Masse volumique de l'eau <output id="waterDensityVal"></output></label><input id="waterDensity" type="range" min="990" max="1030" value="1025" step="1"></div>
